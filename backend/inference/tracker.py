@@ -8,9 +8,11 @@ from ultralytics import YOLO
 from backend.models.detection import BoundingBox, DetectionResult
 
 
-import os
+from config.settings import settings
 
-DEFAULT_YOLO_MODEL = "yolov8n.pt" if os.path.exists("yolov8n.pt") else "yolo11n.pt"
+# Single source of truth for the model path: config.settings.MODEL_PATH
+# (override with the IBVAP_MODEL_PATH environment variable).
+DEFAULT_YOLO_MODEL = settings.MODEL_PATH
 
 
 class ObjectTracker:

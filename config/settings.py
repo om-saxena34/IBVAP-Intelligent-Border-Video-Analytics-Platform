@@ -3,8 +3,25 @@ Application configuration for IBVAP.
 Supports environment variables and .env file if available.
 """
 import os
+from pathlib import Path
 from typing import List
 from pydantic import BaseModel, Field
+
+# Repository root (parent of the `config/` package). Used so the default model
+# path does not depend on the process working directory.
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+# Pinned default detector weights (committed to the repository root).
+DEFAULT_MODEL_FILENAME = "yolov8n.pt"
+
+
+def _default_model_path() -> str:
+    """Absolute path to the committed weights; bare filename if missing.
+
+    A bare filename lets Ultralytics download the weights on first use.
+    """
+    bundled = PROJECT_ROOT / DEFAULT_MODEL_FILENAME
+    return str(bundled) if bundled.is_file() else DEFAULT_MODEL_FILENAME
 
 
 class Settings(BaseModel):
@@ -50,6 +67,11 @@ class Settings(BaseModel):
         default=10,
         description="Maximum frames stored in circular buffer per stream",
     )
+    # Inference
+    MODEL_PATH: str = Field(
+        default_factory=_default_model_path,
+        description="YOLO weights used by the detector/tracker (override with IBVAP_MODEL_PATH)",
+    )
     # Security / CORS
     CORS_ORIGINS: List[str] = Field(
         default=["*"],
@@ -70,6 +92,7 @@ class Settings(BaseModel):
             DEFAULT_RECONNECT_INTERVAL_SEC=float(os.getenv("IBVAP_RECONNECT_INTERVAL_SEC", "3.0")),
             MAX_RECONNECT_ATTEMPTS=int(os.getenv("IBVAP_MAX_RECONNECT_ATTEMPTS", "10")),
             FRAME_BUFFER_MAX_SIZE=int(os.getenv("IBVAP_FRAME_BUFFER_MAX_SIZE", "10")),
+            MODEL_PATH=os.getenv("IBVAP_MODEL_PATH") or _default_model_path(),
             CORS_ORIGINS=os.getenv("IBVAP_CORS_ORIGINS", "*").split(","),
         )
 
